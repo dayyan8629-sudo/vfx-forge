@@ -64,4 +64,7 @@ in [`references/design.md`](references/design.md), and finished effects in [`exa
 
 ## License
 
-[PolyForm Noncommercial 1.0.0](LICENSE). You may use, change and share this for free for noncommercial purposes. You may not sell it or use it commercially.
+[PolyForm Noncommercial 1.0.0](LICENSE) with an [additional permission](ADDITIONAL-PERMISSION.md):
+
+- **Allowed:** using the effects in your games and videos, including ones that earn money.
+- **Not allowed:** selling the tool or the effects themselves, for example in an asset pack.
