@@ -7,6 +7,15 @@ local net = require("@lune/serde")
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
 
+-- Lune's CFrame.lookAt faces the wrong way (180 degrees off Roblox), so build it from its axes
+local function lookAt(from, to)
+	local z = (from - to).Unit
+	local x = roblox.Vector3.new(0, 1, 0):Cross(z)
+	x = if x.Magnitude > 1e-4 then x.Unit else roblox.Vector3.new(1, 0, 0)
+	return roblox.CFrame.fromMatrix(from, x, z:Cross(x), z)
+end
+local CFrameFixed = setmetatable({ lookAt = lookAt }, { __index = roblox.CFrame })
+
 local SRC, EFFECTS, out = process.args[1], process.args[2], process.args[3]
 local fps, only = tonumber(process.args[4]), process.args[5]
 local options = net.decode("json", process.args[6] or "{}")
@@ -52,7 +61,9 @@ local function newInstance(class)
 end
 
 local workspace = newInstance("Folder")
-rawset(workspace, "CurrentCamera", { CFrame = roblox.CFrame.new() })
+local camera = newInstance("Camera")
+camera.CFrame, camera.FieldOfView = roblox.CFrame.new(), 40
+rawset(workspace, "CurrentCamera", camera)
 rawset(workspace, "BulkMoveTo", function(_, parts, cfs)
 	assert(#parts == #cfs)
 	for i, p in parts do
@@ -63,25 +74,24 @@ end)
 local render
 local RunService = {
 	IsClient = function() return true end,
-	RenderStepped = {
-		Connect = function(_, fn)
-			render = fn
-			return { Disconnect = function() render = nil end }
-		end,
-	},
+	BindToRenderStep = function(_, _, _, fn) render = fn end,
+	UnbindFromRenderStep = function() render = nil end,
 }
 local env = {
-	game = { GetService = function(_, n) return ({ RunService = RunService })[n] end },
+	game = { GetService = function(_, n) return ({ RunService = RunService, GuiService = { ReducedMotionEnabled = false } })[n] end },
 	workspace = workspace,
 	Instance = { new = newInstance },
 	Enum = setmetatable({ BulkMoveMode = { FireCFrameChanged = 1 } }, { __index = function(_, k) return roblox.Enum[k] end }),
-	task = { spawn = function(f) f() end },
+	task = { spawn = function(f, ...) f(...) end, wait = function() end },
+	typeof = function(x) return if type(x) == "table" and rawget(x, "ClassName") then "Instance" else typeof(x) end,
+	math = setmetatable({ noise = function(x, y) return math.sin(x * 2.1 + y) * math.cos(x * 1.3 + y * 5) * 0.5 end }, { __index = math }),
 	warn = function(m) error(m, 0) end,
 }
 for _, k in { "CFrame", "Vector3", "Color3", "ColorSequence", "NumberSequence" } do
 	env[k] = roblox[k]
 end
 
+env.CFrame = CFrameFixed
 -- Lune's NumberSequence.new(a, b) and ColorSequence.new(a, b) may drop b; Roblox does not
 for name, key in { NumberSequence = "NumberSequenceKeypoint", ColorSequence = "ColorSequenceKeypoint" } do
 	env[name] = { new = function(a, b)
@@ -158,6 +168,9 @@ assert(#names > 0, "no effect called " .. only)
 local report = {}
 for _, name in names do
 	local stage = Stages.Get(name, VFX.Effects[name])
+	if options.Bright then -- the same effect in a daylight map
+		stage.ambient, stage.sun, stage.bright = roblox.Color3.fromHex("B4B6CC"), 1.6, true
+	end
 	local back = stage.eye - stage.look
 	if view == "top" then
 		back = roblox.Vector3.new(0, back.Magnitude, 0.01)
@@ -168,15 +181,32 @@ for _, name in names do
 	local folder = newInstance("Folder")
 	stage.build(folder)
 	local static = {}
-	for _, p in folder:GetChildren() do dumpPart(p, static) end
-	workspace.CurrentCamera.CFrame = roblox.CFrame.lookAt(eye, stage.look)
+	for i, p in folder:GetChildren() do
+		if stage.bright and i <= 5 then p.Color = roblox.Color3.fromHex(if i == 1 then "86B36B" else "A9D3F2") end
+		dumpPart(p, static)
+	end
+	local view = lookAt(eye, stage.look)
+	camera.CFrame, camera.FieldOfView = view, 40
+	local seenFolders = { 1 } -- one finished canvas is kept for reuse
 	local before = created
 	local handle = VFX.Play(name, roblox.CFrame.new(stage.at or roblox.Vector3.zero), table.clone(options))
-	local frames, most, counts = {}, 0, {}
+	local effect = VFX.Effects[name]
+	local frames, most, counts, sizes = {}, 0, {}, {}
 	local reachX, reachY = 0, 0
 	while render do
+		camera.CFrame, camera.FieldOfView = view, 40 -- what a game's camera script does every frame
+		if effect.Loop and handle.time >= effect.Duration - (effect.FadeOut or 0.4) then
+			handle:Finish()
+		end
 		render(1 / fps)
 		if not render then break end
+		local fxs = camera._children[1]
+		local p, l = camera.CFrame.Position, camera.CFrame.LookVector
+		local shot = { r(p.X), r(p.Y), r(p.Z), r(l.X), r(l.Y), r(l.Z), r(camera.FieldOfView) }
+		if fxs and fxs.Enabled then
+			local tint = fxs.TintColor
+			for _, x in { fxs.Brightness, tint.R, tint.G, tint.B } do table.insert(shot, r(x)) end
+		end
 		local parts, beams, lights = {}, {}, {}
 		local fx = handle.canvas.folder
 		for _, p in fx._children do
@@ -200,6 +230,13 @@ for _, name in names do
 		end
 		most = math.max(most, #parts + #beams)
 		table.insert(counts, #parts + #beams)
+		local seen = 0 -- rough visible size, to tell a clean ending from a cut
+		for _, p in parts do seen += p[3][2] * p[3][3] * (1 - p[5]) end
+		for _, b in beams do
+			local dx, dy, dz = b[1][1] - b[4][1], b[1][2] - b[4][2], b[1][3] - b[4][3]
+			seen += math.sqrt(dx * dx + dy * dy + dz * dz) * (b[7] + b[8]) / 2 * (1 - b[11])
+		end
+		table.insert(sizes, r(seen))
 		local origin = handle.canvas.origin.Position
 		for _, p in parts do
 			reachX = math.max(reachX, math.abs(p[2][1] - origin.X), math.abs(p[2][3] - origin.Z))
@@ -211,7 +248,7 @@ for _, name in names do
 				reachY = math.max(reachY, q[2] - origin.Y)
 			end
 		end
-		table.insert(frames, { parts, beams, lights })
+		table.insert(frames, { parts, beams, lights, shot })
 	end
 	fs.writeFile(`{out}/{name}.json`, net.encode("json", {
 		eye = { r(eye.X), r(eye.Y), r(eye.Z) }, look = { stage.look.X, stage.look.Y, stage.look.Z },
@@ -219,8 +256,8 @@ for _, name in names do
 	}))
 	report[name] = {
 		seconds = VFX.Effects[name].Duration, frames = #frames, mostPieces = most, instances = created - before,
-		firstPieces = counts[1], lastPieces = counts[#counts], leftBehind = #workspace._children,
-		reachSideways = r(reachX), reachUp = r(reachY), pieces = counts,
+		firstPieces = counts[1], lastPieces = counts[#counts], leftBehind = #workspace._children - #seenFolders,
+		reachSideways = r(reachX), reachUp = r(reachY), pieces = counts, sizes = sizes, loop = effect.Loop == true,
 	}
 end
 fs.writeFile(out .. "/report.json", net.encode("json", report))

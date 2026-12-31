@@ -30,7 +30,7 @@ local function splash(c, at, t0, t, size)
 		c:Ribbon({ base, mid, tip, hook }, function(q) return (1 - q) ^ 0.8 * 2.7 * (1 - k * 0.75) * size end, BLUE, { c1 = CYAN })
 		c:Ribbon({ base + v3(0, 0, 0.1), mid, tip, hook }, function(q) return (1 - q) ^ 0.8 * 1.3 * (1 - k) * size end, CYAN, { c1 = WHITE, z = 0.5 })
 	end
-	for i = 1, 26 do
+	for i = 1, c:Count(26) do
 		local s = U.range(i, 2, 0.7, 1.4)
 		local q = k * s
 		if q < 1 then
@@ -125,7 +125,13 @@ end
 
 return {
 	Duration = 4.9,
+	Cues = { Leap = 0.62, Splash = 2.5 },
 	Draw = function(c, t)
+		for _, at in { LEAP, DIVE } do
+			if t > at then
+				c:Shake(0.3 * (1 - U.ramp(t, at, at + 0.35)))
+			end
+		end
 		local enter, exit = v3(-2.8, 0, 0), v3(3.9, 0, 0.3)
 
 		-- calm start: a ring opens, then snaps shut
@@ -174,7 +180,7 @@ return {
 					c:Ribbon(pts, function(k) return 0.45 * math.sin(math.pi * k) * fade end, WHITE, { c1 = ICE, z = 0.5 })
 				end
 			end
-			for i = 1, 22 do
+			for i = 1, c:Count(22) do
 				local k = (t * 1.3 + U.rnd(i, 5)) % 1
 				local p = arc(math.max(e - k * 0.4, 0)) + v3(U.range(i, 6, -1.6, 1.6), U.range(i, 7, -1, 1) - k * 2, U.range(i, 8, -1, 1.5))
 				if p.Y > 0 then

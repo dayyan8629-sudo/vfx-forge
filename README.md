@@ -6,8 +6,16 @@ Effects are pure code (Parts and Beams): no textures, meshes or uploads.
 
 ![Example effects](demo/examples.jpg)
 
-Videos: [seven examples](demo/examples.mp4) and [StormStrike](demo/StormStrike.mp4).
+[Video of all 13 examples](demo/examples.mp4).
 The previews are rendered outside Roblox, so glow and brightness differ a little in Studio.
+
+## What is in it
+
+- **13 example effects**: slash, fireball, ice ultimate, aura, level-up, lightning, beam, explosion, dragon and more.
+- **Ready-made shapes**: slashes, flames, lightning, crystals, trails, smoke, cracks, debris.
+- **Game feel**: camera shake, zoom, flash, hit-stop, and cues that tell your game when to deal damage or play a sound.
+- **Fit for real games**: parts are reused between plays, effects get lighter on slow devices and far away, and
+  shake turns off for players who chose reduced motion.
 
 ## Install
 
@@ -34,6 +42,13 @@ place to open in Studio.
 -- LocalScript
 local VFX = require(game.ReplicatedStorage.VFXEngine)
 VFX.Play("StormStrike", CFrame.new(0, 0, 0), { Scale = 1 })
+
+-- a projectile to a target, with your own sound on the hit
+VFX.Play("EmberShot", hand.CFrame, { To = enemy.Position, Sounds = { Hit = "rbxassetid://YOUR_SOUND" } })
+
+-- an aura that follows a character until you end it
+local aura = VFX.Play("SoulAura", root.CFrame * CFrame.new(0, -3, 0), { Follow = root, Upright = true })
+aura:Finish()
 ```
 
 ## Without Claude

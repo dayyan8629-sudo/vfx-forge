@@ -89,7 +89,9 @@ end
 
 return {
 	Duration = 4,
+	Cues = { Leave = 1.12, Arrive = 2.72 },
 	Draw = function(c, t, o)
+		c:Shake(0.45 * U.ramp(t, 2.68, 2.73) * (1 - U.ramp(t, 2.76, 3.1)))
 		local dist = o.Distance or 15
 		local actor = o.Actor ~= false
 
@@ -183,7 +185,7 @@ return {
 		end
 
 		-- little stars and sparkles
-		for i = 1, 20 do
+		for i = 1, c:Count(20) do
 			local late = i > 9
 			local t0 = if late then 2.35 + U.rnd(i, 3) * 0.5 else 0.95 + U.rnd(i, 3) * 0.6
 			local k = (t - t0) / U.range(i, 4, 0.7, 1.05)

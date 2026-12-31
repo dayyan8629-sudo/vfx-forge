@@ -29,9 +29,15 @@ end
 
 return {
 	Duration = 1.9,
+	Cues = { Warn = 0, Hit = 0.62 },
+	Hold = { { 0.66, 0.05 } },
 	Preview = { Eye = v3(0, 10, 36), Look = v3(0, 7.6, 0), Dummy = { v3(-10, 0, 2), v3(0, 0, 0) } },
 	Draw = function(c, t)
 		local a = t - HIT
+		if a > 0 then
+			c:Shake(1.1 * (1 - U.ramp(a, 0.05, 0.4)))
+			c:Flash(ICE, 0.4 * (1 - U.ramp(a, 0, 0.1)))
+		end
 		local tick = math.floor(t * 20)
 
 		-- storm crown: dark cloud ring that tightens and spins faster
@@ -116,7 +122,7 @@ return {
 			bolt(c, pts, function(k) return 1.5 * (1 - k) ^ 0.7 * heat end, VOLT, { z = 0.4 })
 			bolt(c, pts, function(k) return 0.65 * (1 - k) ^ 0.7 * heat end, HOT, { z = 0.9 })
 		end
-		for i = 1, 15 do
+		for i = 1, c:Count(15) do
 			local ang = i * 2.4
 			local up = U.pop(a, 0, 0.16) * (1 - U.ramp(a, 0.7 + U.rnd(i, 14) * 0.25, 1 + U.rnd(i, 14) * 0.25))
 			local s = U.range(i, 15, 0.7, 1.7)
@@ -124,7 +130,7 @@ return {
 				v3(s, s * 1.5, s) * up, ROCK, 0, true)
 		end
 		-- thrown splinters
-		for i = 1, 18 do
+		for i = 1, c:Count(18) do
 			local k = a / U.range(i, 18, 0.45, 0.95)
 			if k < 1 then
 				local p = U.polar(i * 2.4, 1 + U.burst(k, 0, 1) * U.range(i, 19, 4, 9), 0.4 + k * (1 - k) * U.range(i, 20, 12, 30))

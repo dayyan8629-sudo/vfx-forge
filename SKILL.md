@@ -1,6 +1,6 @@
 ---
 name: vfx-forge
-description: Designs original, stylised Roblox VFX from a description or a reference video and builds them as code that needs no uploads, previewing every frame before Studio. Use whenever the user wants a VFX, visual effect, ability, ultimate, skill, slash, beam, explosion, impact, aura, portal, summon, spell, projectile, buff, teleport, reward or hit effect for Roblox, sends a clip or picture of an effect they like, or says an effect looks weak, flat, messy, cheap or laggy. Not for character animation, UI, maps, or sound (use sound-forge for sound).
+description: Designs original, stylised Roblox VFX from a description or a reference video and builds them as code that needs no uploads, previewing every frame before Studio. Use whenever the user wants a VFX, visual effect, ability, ultimate, skill, slash, beam, explosion, impact, aura, portal, summon, spell, projectile, buff, teleport, reward or hit effect for Roblox, sends a clip or picture of an effect they like, or says an effect looks weak, flat, messy, cheap or laggy. Also for auras, level-ups and making an existing effect run smoothly. Not for character animation, UI, maps, or sound (use sound-forge for sound).
 ---
 
 # VFX Forge
@@ -39,6 +39,7 @@ If they said "just make it", choose and say what you chose.
 - **Beat sheet**: time, what is seen, size 1-10. One beat is the biggest.
 - **Palette**: near-white hot, main, second, dark. Name the job of each.
 - **Layers**: main shape, support, ground contact, small bits.
+- **Feel**: which moment gets the shake, hold or flash, and the cue names for damage and sound.
 
 Read `references/design.md` before planning and `references/canvas.md` before coding.
 
@@ -49,6 +50,7 @@ Read `references/design.md` before planning and `references/canvas.md` before co
 This writes a small working effect with the usual beats. Replace its content with
 your plan. Open one or two files in `examples/` that share a technique, for the
 technique and not to copy the look (the list is at the end of `canvas.md`).
+Look through "Ready-made shapes" in `canvas.md` before drawing something by hand.
 Build main shape and timing first, view it, then add the rest.
 
 ### 4. Look, judge, fix
@@ -56,6 +58,8 @@ Build main shape and timing first, view it, then add the rest.
     python vfx.py sheet FrostNova                       # the whole effect
     python vfx.py sheet FrostNova --from 0.3 --to 0.7   # every frame of the hit
     python vfx.py sheet FrostNova --view behind         # also: side, top
+    python vfx.py sheet FrostNova --bright              # in a daylight map
+    python vfx.py sheet FrostNova --options '{"Detail": 0.4}'   # what a phone shows
 
 View the sheet and answer honestly:
 1. Small and blurred, can you still tell what it is?
@@ -63,7 +67,8 @@ View the sheet and answer honestly:
 3. Are there light, middle and dark areas, or is it one bright blob?
 4. Does anything pop in, vanish, hang still, or show a hard edge or a cut-off end?
 5. Does it touch the ground and light it?
-6. Does it hold up from the angle players really have (usually `behind`)?
+6. Does it hold up from the angle players really have (usually `behind`), on a bright map,
+   and at low detail?
 7. Next to the reference or the plan, what is weakest? Fix that first.
 
 Fix and look again. Expect at least three rounds; stop when an extra round no

@@ -24,7 +24,9 @@ end
 
 local function room(parent, floor, wall)
 	part(parent, CFrame.new(0, -0.5, 0), v3(400, 1, 400), floor)
-	part(parent, CFrame.new(0, 60, -110), v3(500, 240, 1), wall, true)
+	for i = 0, 3 do
+		part(parent, CFrame.Angles(0, i * math.pi / 2, 0) * CFrame.new(0, 60, -110), v3(230, 240, 1), wall, true)
+	end
 end
 
 local function disc(parent, x, y, z, r, color, neon)

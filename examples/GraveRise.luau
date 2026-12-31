@@ -109,7 +109,9 @@ end
 
 return {
 	Duration = 3.6,
+	Cues = { Start = 0.12 },
 	Draw = function(c, t)
+		c:Shake(0.35 * U.window(t, 0.1, 0.25, 0.9, 1.5))
 		local open = U.pop(t, 0.12, 0.5) * (1 - U.ramp(t, 2.95, 3.4))
 		local power = U.window(t, 0.1, 0.45, 2.7, 3.35)
 		local flick = 1 + 0.08 * math.sin(t * 41) + 0.06 * math.sin(t * 67)
@@ -130,7 +132,7 @@ return {
 			end
 		end
 		-- broken rock around the hole
-		for i = 1, 34 do
+		for i = 1, c:Count(34) do
 			local a = i * 2.4
 			local r = U.range(i, 4, 2.3, 5) * open
 			local s = U.range(i, 5, 0.5, 1.25) * open
@@ -148,7 +150,7 @@ return {
 				{ t0 = 0.55, t1 = 1, add = 1 })
 		end
 		-- fire tongues
-		for i = 1, 20 do
+		for i = 1, c:Count(20) do
 			local cyc = (t * 1.9 + U.rnd(i, 10)) % 1
 			local a = i * 2.4
 			local h = U.range(i, 11, 2.2, 4.6) * power * math.sin(math.pi * cyc)
@@ -229,7 +231,7 @@ return {
 			ghost(c, i, t)
 		end
 		-- flying chips
-		for i = 1, 22 do
+		for i = 1, c:Count(22) do
 			local k = (t - 0.4 - U.rnd(i, 20) * 0.3) / 0.9
 			if k > 0 and k < 1 then
 				local p = U.polar(i * 2.4, 1 + k * U.range(i, 21, 4, 9), 0.3 + k * (1 - k) * U.range(i, 22, 10, 26))

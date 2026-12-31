@@ -12,6 +12,7 @@ import * as T from 'three'
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 const R = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
 R.setSize(${w}, ${h}); document.body.append(R.domElement)
@@ -22,6 +23,9 @@ const wedge = new T.BufferGeometry()
 const cyl = new T.CylinderGeometry(.5,.5,1,24).rotateZ(Math.PI/2)
 const G = { Block: new T.BoxGeometry(), Ball: new T.SphereGeometry(.5,48,32), Egg: new T.SphereGeometry(.5,48,32), Cylinder: cyl, Wedge: wedge }
 let D, scene, camera, comp, dyn
+const tint = new ShaderPass({ uniforms:{ tDiffuse:{value:null}, b:{value:0}, c:{value:new T.Vector3(1,1,1)} },
+  vertexShader:'varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+  fragmentShader:'uniform sampler2D tDiffuse; uniform float b; uniform vec3 c; varying vec2 u; void main(){ vec4 t=texture2D(tDiffuse,u); gl_FragColor=vec4((t.rgb+b)*c,1.); }' })
 const col = c => new T.Color().setRGB(c[0],c[1],c[2],T.SRGBColorSpace)
 function mesh(p) {
   const [s,c,z,k,t,n] = p
@@ -61,11 +65,14 @@ window.setup = async name => {
   for (const p of D.stage) scene.add(mesh(p))
   dyn = new T.Group(); scene.add(dyn)
   comp = new EffectComposer(R, new T.WebGLRenderTarget(${w},${h},{type:T.HalfFloatType,samples:4}))
-  comp.addPass(new RenderPass(scene,camera)); comp.addPass(new UnrealBloomPass(new T.Vector2(${w},${h}),.38,.55,.55)); comp.addPass(new OutputPass())
+  comp.addPass(new RenderPass(scene,camera)); comp.addPass(new UnrealBloomPass(new T.Vector2(${w},${h}),.38,.55,.55)); comp.addPass(new OutputPass()); comp.addPass(tint)
   return D.frames.length
 }
 window.draw = i => {
   for (const m of [...dyn.children]) { dyn.remove(m); m.userData.g?.dispose(); m.material?.dispose() }
+  const shot = D.frames[i][3]
+  camera.position.set(shot[0],shot[1],shot[2]); camera.lookAt(shot[0]+shot[3],shot[1]+shot[4],shot[2]+shot[5]); camera.fov=shot[6]; camera.updateProjectionMatrix()
+  tint.uniforms.b.value=shot[7]||0; tint.uniforms.c.value.set(shot[8]??1,shot[9]??1,shot[10]??1)
   const [parts,beams,lights] = D.frames[i].map(x => Array.isArray(x) ? x : []) // empty Lua tables arrive as {}
   for (const p of parts) { const m=mesh(p); if (p[4]>0) m.renderOrder=-Math.hypot(p[1][0]-D.eye[0],p[1][1]-D.eye[1],p[1][2]-D.eye[2]); dyn.add(m) }
   for (const b of beams) dyn.add(beam(b))

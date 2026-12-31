@@ -13,6 +13,12 @@
 - Things that die should shrink, not turn see-through. Fading looks cheap; shrinking looks drawn.
 - Quick, repeated moves need short tails, or the screen fills up.
 
+## Game feel
+The hit is felt when several things happen on the same frame: shape at full size, light on the floor,
+shake, a short hold, sound. Hold 0.04-0.07 s, one or two frames *after* the hit so the big picture is what
+freezes. Shake falls to nothing within 0.4 s. A small `Zoom` in before and out on the hit makes an ultimate land.
+Scale all of it with how rare the move is; a basic attack that shakes the screen hard gets turned off.
+
 ## Shape
 - One big readable silhouette, a few medium shapes, many small ones. Roughly 1 : 4 : 20.
 - Taper everything. Lines and ribbons that end in a point feel fast; blunt ends feel unfinished.
@@ -39,6 +45,8 @@ main shape, and a few small bits that outlive the rest.
 | Flat | two or three ribbons on the same path, dark wide, main, thin light, each with a higher `z` |
 | Plastic balls | more overlap, wider size range, squash them, fewer single balls in the open |
 | Messy | remove a layer; group small bits by direction; keep the centre clear at the hit |
+| Vanishes in a daylight map | additive light cannot show on bright ground: `add` 0, a dark outer layer, saturated main colour; check with `--bright` |
+| Slash looks like a flat stick | roll the plane 25-40 degrees, and view it from `behind` and above like a player |
 | Stiff | use `burst`/`pop` in place of `ramp`; add sway with `math.sin(t * speed + i)` |
 | Mechanical | offset start times with `rnd(i, n) * 0.2`; break up even angles |
 | Hard-edged glow | lower strength, or place it behind a solid shape |

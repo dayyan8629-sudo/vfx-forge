@@ -70,15 +70,22 @@ end
 
 return {
 	Duration = 3.9,
+	Cues = { Hit = 1.95 },
+	Hold = { { 2, 0.07 } },
 	Draw = function(c, t)
 		local BOOM = 1.95
 		local sun = U.pop(t, 0.12, 0.55) * (1 - U.ramp(t, 1.78, 1.9))
 		local after = t - BOOM
+		if after > 0 then
+			c:Shake(1.5 * (1 - U.ramp(after, 0.05, 0.7)))
+			c:Flash(CREAM, 0.4 * (1 - U.ramp(after, 0, 0.14)))
+			c:Zoom(6 * (1 - U.ramp(after, 0, 0.35)))
+		end
 
 		-- rocks: burst up under the sun, glow red after the blast
 		local rocks = U.pop(t, 0, 0.3) * (1 - U.ramp(t, 3.5, 3.85))
 		local hot = math.max(U.window(t, 0, 0.3, 0.5, 1), U.window(t, 1.75, 2, 2.7, 3.5))
-		for i = 1, 18 do
+		for i = 1, c:Count(18) do
 			local a = i * 2.4
 			local r = U.range(i, 1, 0.3, 2.3)
 			local h = U.range(i, 2, 1.2, 3) * (1.25 - r * 0.25)
@@ -132,7 +139,7 @@ return {
 				c:Ribbon(pts, w, color, { c1 = c1, z = z })
 			end
 			-- licking flames down both sides
-			for i = 1, 30 do
+			for i = 1, c:Count(30) do
 				local q = U.lerp(tail, head, i / 31)
 				local d = (road(q + 0.01) - road(q - 0.01)).Unit
 				local side = v3(-d.Y, d.X, 0) * (if i % 2 == 0 then 1 else -1)
@@ -205,7 +212,7 @@ return {
 			local wf = 1 - U.ramp(after, 0.2, 0.6)
 			c:Ring(CFrame.new(0, 0.4, 0), 9 * wave, 0.75 * wf, GOLD, { from = 2 + after, to = 6.9 + after, taper = true, add = 0.4 })
 			c:Ring(CFrame.new(0, 7, 0) * CFrame.Angles(0.3, 0, -0.2), 6.5 * wave, 0.45 * wf, YELLOW, { from = after * 3, to = 4 + after * 3, taper = true, add = 0.4 })
-			for i = 1, 54 do
+			for i = 1, c:Count(54) do
 				local life = U.range(i, 14, 0.35, 1.5)
 				local k = after / life
 				if k < 1 then
@@ -217,7 +224,7 @@ return {
 						if i % 2 == 0 then YELLOW else ORANGE, { add = 0.7 })
 				end
 			end
-			for i = 1, 16 do
+			for i = 1, c:Count(16) do
 				local k = after / U.range(i, 20, 0.7, 1.3)
 				if k < 1 then
 					local p = v3(0, 3, 0) + U.polar(i * 2.4, U.burst(k, 0, 1) * U.range(i, 21, 4, 9), k * (1 - k) * 18)

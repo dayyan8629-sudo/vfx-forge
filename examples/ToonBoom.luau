@@ -9,9 +9,15 @@ local DUST, DUSTDARK = hex("F5A583"), hex("B4573F")
 
 return {
 	Duration = 3.6,
+	Cues = { Hit = 0.5 },
+	Hold = { { 0.54, 0.05 } },
 	Draw = function(c, t)
 		local BOOM = 0.5
 		local a = t - BOOM
+		if a > 0 then
+			c:Shake(1.1 * (1 - U.ramp(a, 0.05, 0.5)))
+			c:Zoom(4 * (1 - U.ramp(a, 0, 0.3)))
+		end
 
 		-- the fuse
 		local fuse = U.window(t, 0.05, 0.4, 0.45, 0.52)
@@ -81,7 +87,7 @@ return {
 				c:Ball(p, 0.26 * (1 - k), YELLOW)
 			end
 		end
-		for i = 1, 30 do
+		for i = 1, c:Count(30) do
 			local life = U.range(i, 12, 0.8, 1.9)
 			local k = (a - 0.25) / life
 			if k > 0 and k < 1 then

@@ -76,6 +76,11 @@ local function show(i)
 		end,
 	})
 	current = handle
+	if VFX.Effects[name].Loop then
+		task.delay(VFX.Effects[name].Duration, function()
+			handle:Finish()
+		end)
+	end
 end
 
 local gui = Instance.new("ScreenGui")

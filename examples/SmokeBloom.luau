@@ -8,7 +8,9 @@ local SHADE = { { 0.15, hex("F04FC4") }, { 0.8, hex("A868C4") }, { 1.4, hex("6B4
 
 return {
 	Duration = 3.1,
+	Cues = { Hit = 0.1 },
 	Draw = function(c, t)
+		c:Shake(0.6 * U.ramp(t, 0.05, 0.1) * (1 - U.ramp(t, 0.15, 0.5)))
 		local ring = U.burst(t, 0.12, 0.5)
 		local ringFade = 1 - U.ramp(t, 2.2, 2.9)
 		local heat = 1 - U.ramp(t, 0.3, 1.5)
@@ -91,7 +93,7 @@ return {
 			end
 		end
 		-- diamonds
-		for i = 1, 26 do
+		for i = 1, c:Count(26) do
 			local k = (t - 0.2 - U.rnd(i, 10) * 0.5) / U.range(i, 11, 0.8, 1.6)
 			if k > 0 and k < 1 then
 				local p = U.polar(i * 2.4, 2 + U.burst(k, 0, 1) * U.range(i, 12, 4, 7), 1 + U.burst(k, 0, 1) * U.range(i, 13, 2, 9))

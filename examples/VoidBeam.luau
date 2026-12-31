@@ -9,11 +9,14 @@ local VIOLET, DARK = hex("7A35C9"), hex("35205F")
 
 return {
 	Duration = 3.1,
+	Cues = { Charge = 0.05, Fire = 0.85, End = 2.05 },
 	Draw = function(c, t, o)
 		local length = o.Length or 46
 		local src = v3(0, 4, 0)
 		local charge = U.window(t, 0.05, 0.6, 2.2, 2.6)
 		local fire = U.window(t, 0.82, 0.95, 2.05, 2.25)
+		c:Shake(0.3 * fire + 0.5 * U.window(t, 0.82, 0.86, 0.9, 1.1))
+		c:Zoom(5 * U.window(t, 0.82, 0.88, 0.95, 1.4) - 3 * U.window(t, 0.3, 0.75, 0.78, 0.84))
 		local shake = math.sin(t * 90) * 0.05
 
 		-- ground seal
@@ -77,7 +80,7 @@ return {
 			c:Rod(a, b, 1.9 * w, PINK, 0.86)
 			c:Line(a, a - v3(math.min(tail, 5), 0, 0), 1.6, 0, WHITE, { add = 1 })
 			c:Line(v3(tail, 0.1, 0), v3(head, 0.1, 0), 3, 3, PINK, { t0 = 0.9, add = 1 })
-			for i = 1, 16 do
+			for i = 1, c:Count(16) do
 				local x = (U.rnd(i, 2) * length + t * U.range(i, 3, 60, 95)) % length
 				if x > tail and x < head then
 					local ang = U.rnd(i, 4) * 6.28
@@ -126,7 +129,7 @@ return {
 			end
 		end
 		-- drifting slivers
-		for i = 1, 16 do
+		for i = 1, c:Count(16) do
 			local k = (t - 0.9 - U.rnd(i, 13) * 1.2) / 0.9
 			if k > 0 and k < 1 then
 				local p = v3(U.rnd(i, 14) * length * 0.8 + k * 5, 4 + U.range(i, 15, -2, 3.5), 1)

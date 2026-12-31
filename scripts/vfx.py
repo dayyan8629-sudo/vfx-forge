@@ -25,6 +25,8 @@ local HOT, MAIN, DARK = hex("F2FCFF"), hex("4FB8FF"), hex("1B2F7A")
 
 return {
 	Duration = 1.4,
+	Cues = { Hit = 0.35 }, -- named moments, for damage and sound
+	Hold = { { 0.38, 0.05 } }, -- hit-stop: at 0.38 s, freeze for 0.05 s
 	-- only for the preview and the demo place
 	Preview = { Eye = v3(0, 8, 26), Look = v3(0, 3.5, 0), Dummy = { v3(-6, 0, 0) } },
 	Draw = function(c, t, o)
@@ -43,11 +45,12 @@ return {
 		local flash = 1 - U.ramp(a, 0.03, 0.2)
 		c:Glow(v3(0, 2, 0), 7 * flash, MAIN, flash)
 		c:Light(v3(0, 4, 3), MAIN, 30, 4 * (1 - U.ramp(a, 0.05, 0.5)))
+		c:Shake(0.6 * (1 - U.ramp(a, 0.03, 0.3)))
 
 		-- 3. follow-through: shapes thrown out, fast then slow
 		local fade = 1 - U.ramp(a, 0.25, 0.8)
 		c:Ring(CFrame.new(0, 0.1, 0), 7 * U.burst(a, 0, 0.5), 0.5 * fade, HOT)
-		for i = 1, 14 do
+		for i = 1, c:Count(14) do
 			local d = v3(U.range(i, 1, -1, 1), U.range(i, 2, 0.2, 1), U.range(i, 3, -1, 1)).Unit
 			local p = v3(0, 2, 0) + d * U.burst(a, 0, 0.6) * U.range(i, 4, 3, 7)
 			c:Line(p, p + d * 1.6 * fade, 0.35 * fade, 0, if i % 2 == 0 then HOT else MAIN)
@@ -56,7 +59,7 @@ return {
 		-- 4. leftovers: small, dark, gone before Duration
 		for i = 1, 10 do
 			local gone = U.ramp(a, 0.45 + U.rnd(i, 5) * 0.2, 0.8 + U.rnd(i, 6) * 0.2)
-			c:Puff(U.polar(i * 2.4, 3.5 * U.burst(a, 0, 0.5), 0.6), 0.9 * U.pop(a, 0, 0.3) * (1 - gone), DARK, MAIN)
+			c:Smoke(U.polar(i * 2.4, 3.5 * U.burst(a, 0, 0.5), 0.6), 0.9 * U.pop(a, 0, 0.3), gone, DARK, MAIN)
 		end
 	end,
 }
@@ -148,6 +151,8 @@ def simulate(a, fps=30):
     if not effects.is_dir():
         effects = Path(a.dir)
     out = Path(a.dir) / "preview"
+    if a.bright:
+        a.options = json.dumps({**json.loads(a.options), "Bright": True})
     sim = out / "sim"
     shutil.rmtree(sim, ignore_errors=True)
     sim.mkdir(parents=True)
@@ -159,11 +164,12 @@ def simulate(a, fps=30):
         notes = []
         if r["mostPieces"] > 500:
             notes.append("heavy: fine for one ultimate, too much for a move many players use (aim under 250)")
-        if r["lastPieces"] > 12:
-            notes.append(f"{r['lastPieces']} pieces still on screen in the last frame: it will vanish abruptly")
-        big = next((i for i, n in enumerate(counts) if n > 0.6 * max(counts)), 0)
-        if big <= 1 and r["seconds"] > 0.5:
-            notes.append("almost everything appears in the first frames: is there any anticipation?")
+        size = r["sizes"]
+        if size[-1] > 0.03 * max(size):
+            notes.append(f"still {100 * size[-1] / max(size):.0f}% of its full size in the last frame: it will vanish abruptly")
+        big = next((i for i, n in enumerate(size) if n > 0.6 * max(size)), 0)
+        if big <= 1 and r["seconds"] > 0.5 and not r["loop"]:
+            notes.append("full size in the first frames: is there any anticipation?")
         if r["leftBehind"]:
             notes.append("instances left in workspace")
         for n in notes:
@@ -232,6 +238,7 @@ for n, fn in (("sheet", sheet), ("video", video)):
     s.add_argument("--dir", default="vfx"); s.add_argument("--options", default="{}", help='JSON, e.g. {"Length": 30}')
     s.add_argument("--view", choices=["play", "side", "behind", "top"], default="play")
     s.add_argument("--from", dest="start", type=float); s.add_argument("--to", dest="end", type=float)
+    s.add_argument("--bright", action="store_true", help="daylight map instead of a dark stage")
 s = sub.add_parser("build"); s.set_defaults(fn=build); s.add_argument("--dir", default="vfx"); s.add_argument("--out")
 
 if __name__ == "__main__":
