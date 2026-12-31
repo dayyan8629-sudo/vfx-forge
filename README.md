@@ -61,3 +61,7 @@ aura:Finish()
 
 The drawing calls are in [`references/canvas.md`](references/canvas.md), tips on timing, shape and colour
 in [`references/design.md`](references/design.md), and finished effects in [`examples/`](examples).
+
+## License
+
+[PolyForm Noncommercial 1.0.0](LICENSE). You may use, change and share this for free for noncommercial purposes. You may not sell it or use it commercially.
